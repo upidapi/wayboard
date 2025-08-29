@@ -4,16 +4,26 @@ import asyncio
 from typing import Callable
 import keyboard
 import socket
+import vlc
+from urllib.request import pathname2url
+
+import gi
+
+gi.require_version("Gst", "1.0")
+from gi.repository import Gst
+
+Gst.init(None)
+
 
 # Dictionary of PipeWire node names
 pw_nodes = {
     "soundboard": "soundboard_sink",
     "sinc": "sinc_sink",
     "virt_mic": "virt_mic_source",
-    # get with w-link [-i|-o] -I
-    "speaker": "alsa_output.pci-0000_00_1f.3.analog-stereo",
-    "mic": "alsa_input.pci-0000_00_1f.3.analog-stereo",
-    "process": "game_process_sink",
+    # get with pw-link [-i|-o] -I
+    "speaker": "bluez_output.AC_80_0A_2E_81_6A.1",
+    "mic": "alsa_input.usb-HP__Inc_HyperX_QuadCast_S-00.analog-stereo",
+    "process": "SCPSL.exe",
 }
 
 
@@ -83,6 +93,8 @@ def link_stereo(src, dest):
     run_cmd(["pw-link", f"{src}_FR", f"{dest}_FR"])
 
 
+# you can debug with 
+# , helvum
 def link_nodes():
     # Hear soundboard myself
     link_stereo(
@@ -112,60 +124,88 @@ def link_nodes():
         f"{pw_nodes['process']}:input",
     )
 
+"""
+https://www.myinstants.com/en/index/gb/
 
+
+https://www.myinstants.com/en/instant/talking-benn-yes-13112/
+https://www.myinstants.com/en/instant/talking-bennnn-noo-14770/
+
+https://www.myinstants.com/en/instant/vine-boom-sound-70972/
+
+https://www.myinstants.com/en/instant/among-us-role-reveal-sound-34956/
+
+https://www.myinstants.com/en/instant/full-squeak-2688/
+
+https://www.myinstants.com/en/instant/villager-blow/
+
+# mtf song
+https://www.youtube.com/watch?v=2SwKjxUl1HQ
+
+# elevator music
+https://www.youtube.com/watch?v=xy_NKN75Jhw
+
+# outro song
+# full
+https://www.youtube.com/watch?v=3_-a9nVZYjk 
+# drop
+https://www.youtube.com/watch?v=KTK2T6Terj8
+"""
 # 0 is play / pause
 binds = {
-    1: "test.mp3",
-    2: "",
-    3: "",
-    4: "",
+    1: "vine-boom.mp3",
+    2: "squeak.mp3",
+    3: "villager.mp3",
+    4: "amongus-role-reveal.mp3",
     5: "",
     6: "",
-    7: "",
-    8: "",
-    9: "",
+    7: "mtf-song.mp3",
+    8: "elevator-music.mp3",
+    9: "outro-song.mp3",
 }
 
 
-async def get_wav(file):
-    base = ".".join(file.split(".")[:-1])
-    name = f"sound/wav/{base}.wav"
-
-    file = f"sound/{file}"
-
-    if os.path.exists(name):
-        return name
-
-    if not os.path.exists(file):
-        raise Exception(f'"{file}" not found')
-
-    print(f"converting {file} to wav")
-    print(["ffmpeg", "-i", file, name])
-    await run_async(["ffmpeg", "-y", "-i", file, name])
-
-    return name
-
-
+# https://github.com/mjbrusso/AudioPlayer/blob/master/audioplayer/audioplayer_linux.py
 class Player:
-    def __init__(self):
-        self.proc = None
-        self.file = None
+    def __init__(self, sink) -> None:
+        # Create VLC instance with extra audio options
 
-    async def start(self, file):
-        self.file = file
-        self.stop()
-
-        print(f"playing {file}")
-        self.proc = subprocess.Popen(
-            ["pw-cat", await get_wav(file)],
-            stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.DEVNULL,
+        os.environ.setdefault("PULSE_SINK", sink)
+        self.instance = vlc.Instance(
+            # [
+            #     "--aout=pulse",
+            #     f"--alsa-audio-device={sink}",
+            # ]
         )
 
-    def stop(self):
-        if self.proc is not None:
-            print(f"Stopped {self.file}")
-            self.proc.terminate()
+        self.file = None
+        self.player = self.instance.media_player_new()
+
+    def play(self, file):
+        self.file = file
+
+        print("play", file)
+        media = self.instance.media_new(file)
+        self.player.set_media(media)
+        self.player.play()
+
+    def toggle(self):
+        self.player.pause()
+
+        if self.player.is_playing():
+            print("play", self.file)
+        else:
+            print("pause", self.file)
+
+    def inc_vol(self):
+        v = min(self.player.audio_get_volume() + 5, 100)
+        print(f"Set vol to {v}%")
+        self.player.audio_set_volume(v)
+
+    def dec_vol(self):
+        v = max(self.player.audio_get_volume() - 5, 0)
+        print(f"Set vol to {v}%")
+        self.player.audio_set_volume(v)
 
 
 class Codes:
@@ -191,20 +231,10 @@ class Codes:
 hotkeys: dict[int, Callable] = {}
 
 
-async def ida():
-    pass
-
-
-def awrap(f, *args):
-    async def wrapped():
-        return await f(*args)
-
-    return wrapped
-
-
 # https://github.com/boppreh/keyboard/blob/d232de09bda50ecb5211ebcc59b85bc6da6aaa24/keyboard/_canonical_names.py
-async def main():
+def main():
     os.chdir(os.path.dirname(__file__))
+    # os.makedirs("sound/wav", exist_ok=True)
 
     global logs
     open("logs.log", "w").close()
@@ -216,25 +246,18 @@ async def main():
     # print("Linking nodes...")
     link_nodes()
 
-    play = Player()
-
-    print("converting files to wav...")
-    await asyncio.gather(*[get_wav(f) for f in binds.values() if f != ""])
+    play = Player(pw_nodes["soundboard"])
 
     print("Create keybinds...")
     for i, name in binds.items():
         if name == "":
             continue
 
-        hotkeys[getattr(Codes, f"num{i}")] = awrap(play.start, name)
+        hotkeys[getattr(Codes, f"num{i}")] = lambda n=name: play.play(f"sound/{n}")
 
-        # keyboard.add_hotkey(
-        #     getattr(Codes, f"num{i}"),
-        #     play.start,
-        #     args=(f"sound/{name}",),
-        # )
-
-    # print(hotkeys)
+    hotkeys[Codes.np_enter] = lambda: play.toggle()
+    hotkeys[Codes.np_plus] = play.inc_vol
+    hotkeys[Codes.np_minus] = play.dec_vol
 
     socket_path = "/tmp/keyevents.sock"
     client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -248,7 +271,7 @@ async def main():
             scan_code = int(scan_code)
             # print(scan_code)
 
-            await hotkeys.get(scan_code, ida)()
+            hotkeys.get(scan_code, lambda: None)()
 
     # keyboard.wait()
 
@@ -261,4 +284,4 @@ def print_scancodes():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
