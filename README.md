@@ -1,4 +1,3 @@
-#
 A dead simple linux pipewire soundboard script that works on wayland.
 
 This is only a POC for you to hack on if you so wish. No config files, to
