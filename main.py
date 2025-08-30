@@ -20,17 +20,19 @@ pw_nodes = {
 """
 https://www.myinstants.com/en/index/gb/
 
-https://www.myinstants.com/en/instant/talking-benn-yes-13112/
-https://www.myinstants.com/en/instant/talking-bennnn-noo-14770/
+# use "curl -OJ" to fetch
+https://www.myinstants.com/media/sounds/talking-benn-yes.mp3
+https://www.myinstants.com/media/sounds/talking-bennnn-noo.mp3
 
-https://www.myinstants.com/en/instant/vine-boom-sound-70972/
+https://www.myinstants.com/media/sounds/vine-boom.mp3
 
-https://www.myinstants.com/en/instant/among-us-role-reveal-sound-34956/
+https://www.myinstants.com/media/sounds/among-us-role-reveal-sound.mp3
 
-https://www.myinstants.com/en/instant/full-squeak-2688/
+https://www.myinstants.com/media/sounds/squeak_full.mp3
 
-https://www.myinstants.com/en/instant/villager-blow/
+https://www.myinstants.com/media/sounds/minecraft-villager-sound-effect.mp3
 
+# use ", yt-dlp -t mp3" to fetch
 # mtf song
 https://www.youtube.com/watch?v=2SwKjxUl1HQ
 
@@ -38,9 +40,7 @@ https://www.youtube.com/watch?v=2SwKjxUl1HQ
 https://www.youtube.com/watch?v=xy_NKN75Jhw
 
 # outro song
-# full
-https://www.youtube.com/watch?v=3_-a9nVZYjk 
-# drop
+# https://www.youtube.com/watch?v=3_-a9nVZYjk 
 https://www.youtube.com/watch?v=KTK2T6Terj8
 """
 # place sound files in sound/
