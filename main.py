@@ -43,7 +43,7 @@ https://www.youtube.com/watch?v=3_-a9nVZYjk
 # drop
 https://www.youtube.com/watch?v=KTK2T6Terj8
 """
-# 0 is play / pause
+# place sound files in sound/
 binds = {
     1: "vine-boom.mp3",
     2: "squeak.mp3",
