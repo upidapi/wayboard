@@ -1,2 +1,4 @@
-sound
+sound/*
 logs.log
+.dmypy.json
+.direnv

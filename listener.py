@@ -22,19 +22,19 @@ server.listen(1)
 
 print("Waiting for client...")
 conn, _ = server.accept()
-print("Client connected.")
+print("Client connected")
 
 def send_event(event):
     global conn
-    if event.event_type == "down":  # only send on key press
-        print("send", event.scan_code)
+    if event.event_type == "down":
+        print(event.to_json())
         try:
-            conn.send(str(event.scan_code).encode() + b"\n")
+            conn.send(event.to_json().encode() + b"\n")
         except BrokenPipeError:
-            print("Client disconnected.")
+            print("Client disconnected")
             print("Waiting for client...")
             conn, _ = server.accept()
-            print("Client connected.")
+            print("Client connected")
 
 keyboard.hook(send_event)
-keyboard.wait()  # keep running
+keyboard.wait()
